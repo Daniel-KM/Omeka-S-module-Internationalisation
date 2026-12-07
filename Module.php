@@ -37,6 +37,7 @@ use Internationalisation\Api\Representation\SitePageRelationRepresentation;
 use Laminas\EventManager\Event;
 use Laminas\EventManager\SharedEventManagerInterface;
 use Laminas\Mvc\MvcEvent;
+use Laminas\View\Renderer\PhpRenderer;
 use Omeka\Module\AbstractModule;
 
 /**
@@ -492,7 +493,8 @@ class Module extends AbstractModule
     public function handleViewLayoutPublic(Event $event): void
     {
         $view = $event->getTarget();
-        if (!$view->status()->isSiteRequest()) {
+        // The memorized type of request may be set before the routing.
+        if (!$this->getServiceLocator()->get('Omeka\Status')->getRouteParam('__SITE__')) {
             return;
         }
 
@@ -500,6 +502,79 @@ class Module extends AbstractModule
         $view->headLink()
             ->appendStylesheet($assetUrl('css/language-switcher.css', 'Internationalisation'))
             ->appendStylesheet($assetUrl('vendor/flag-icon-css/css/flag-icon.min.css', 'Internationalisation'));
+
+        $this->appendAlternateLanguages($view);
+    }
+
+    /**
+     * Append the links to the current page in the other languages (hreflang).
+     *
+     * The current page is included, as required by the search engines. The
+     * page of a site without translation is skipped, because the language list
+     * links it to the current page. Nothing is appended when another module,
+     * like MetaTags, appended them already.
+     */
+    protected function appendAlternateLanguages(PhpRenderer $view): void
+    {
+        $headLink = $view->headLink();
+        foreach ($headLink->getContainer()->getArrayCopy() as $item) {
+            if (($item->rel ?? null) === 'alternate' && !empty($item->hreflang)) {
+                return;
+            }
+        }
+
+        $site = $view->site ?? null;
+        if (!$site) {
+            return;
+        }
+
+        // The query of the uri is used for the lists, without the first page.
+        $request = $this->getServiceLocator()->get('Request');
+        parse_str((string) $request->getUri()->getQuery(), $query);
+        if (($query['page'] ?? null) === '1') {
+            unset($query['page']);
+        }
+        $query = array_filter($query, fn ($v) => $v !== '' && $v !== []);
+        // Same encoding than the router.
+        // @see \Laminas\Uri\Uri::setQuery()
+        $queryString = $query
+            ? '?' . strtr(http_build_query($query, '', '&'), ['+' => '%20'])
+            : '';
+
+        $serverUrl = $view->serverUrl();
+        try {
+            $currentPath = $view->url(null, [], [], true);
+        } catch (\Throwable $e) {
+            return;
+        }
+        if (substr($currentPath, 0, 4) !== 'http') {
+            $currentPath = $serverUrl . $currentPath;
+        }
+
+        $links = [];
+        foreach ($view->languageList('current_page') as $entry) {
+            if (empty($entry['url']) || empty($entry['locale'])) {
+                continue;
+            }
+            if ($entry['site'] === $site->slug()) {
+                $links[(string) $entry['locale']] = $currentPath . $queryString;
+                continue;
+            }
+            $path = strtok((string) $entry['url'], '?');
+            if (substr($path, 0, 4) !== 'http') {
+                $path = $serverUrl . $path;
+            }
+            if ($path !== $currentPath) {
+                $links[(string) $entry['locale']] = $path . $queryString;
+            }
+        }
+        if (count($links) < 2) {
+            return;
+        }
+
+        foreach ($links as $locale => $href) {
+            $headLink(['rel' => 'alternate', 'hreflang' => strtr($locale, '_', '-'), 'href' => $href]);
+        }
     }
 
     /**
