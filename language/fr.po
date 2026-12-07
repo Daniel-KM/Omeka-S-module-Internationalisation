@@ -4,8 +4,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 00:00+0000\n"
-"PO-Revision-Date: 2026-11-23 00:00+0000\n"
+"POT-Creation-Date: 2026-12-07 00:00+0000\n"
+"PO-Revision-Date: 2026-12-07 00:00+0000\n"
 "Last-Translator: Daniel Berthereau <Daniel.fr@Berthereau.net>\n"
 "Language-Team: French <kde-i18n-doc@kde.org>\n"
 "Language: fr\n"
@@ -41,7 +41,7 @@ msgstr "Supprimer et copier des données"
 #: src/Api/Adapter/SitePageRelationAdapter.php:220
 #, php-format
 msgid "The \"%s\" field is not available in the %s entity class."
-msgstr "Le champ \"%s\" n'est pas disponible avec la classe %s."
+msgstr "Le champ \"%s\" n’est pas disponible avec la classe %s."
 
 #: src/Controller/Admin/TranslationController.php:399
 #, php-format
@@ -823,7 +823,7 @@ msgstr "Cette page a été copiée sur ce site."
 msgid ""
 "{count} sites have already a translation of this page, so they were skipped."
 msgstr ""
-"{count} sites disposent déjà d'une traduction de cette page ; ils ont donc "
+"{count} sites disposent déjà d’une traduction de cette page ; ils ont donc "
 "été ignorés."
 
 #: src/Controller/Admin/TranslationController.php:571
